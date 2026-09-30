@@ -1,0 +1,141 @@
+%%{init: {
+  "themeCSS": "path.flowchart-link, .edgePath path { cursor: pointer; pointer-events: stroke !important; stroke-width: 6px !important; stroke-opacity: 0.35; transition: stroke 0.15s, stroke-width 0.15s, stroke-opacity 0.15s; } path.flowchart-link:hover, .edgePath path:hover { stroke: #00ffcc !important; stroke-width: 10px !important; stroke-opacity: 1 !important; filter: drop-shadow(0 0 8px #00ffcc); }"
+}}%%
+graph LR
+    %% File: server.ts
+    subgraph "src/server.ts"
+        Server_startServer[startServer]
+    end
+
+    %% File: app.ts
+    subgraph "src/app.ts"
+        App_app[app]
+    end
+
+    %% File: routes/index.ts
+    subgraph "src/routes/index.ts"
+        Index_router[router]
+    end
+
+    %% File: routes/product.routes.ts
+    subgraph "src/routes/product.routes.ts"
+        ProductRoutes_router[product router]
+    end
+
+    %% File: routes/notification.routes.ts
+    subgraph "src/routes/notification.routes.ts"
+        NotifRoutes_router[notification router]
+    end
+
+    %% File: controllers/product.controller.ts
+    subgraph "src/controllers/product.controller.ts"
+        ProductCtrl_getProducts[getProducts]
+        ProductCtrl_getProductById[getProductById]
+        ProductCtrl_createProduct[createProduct]
+        ProductCtrl_updateProduct[updateProduct]
+    end
+
+    %% File: controllers/notification.controller.ts
+    subgraph "src/controllers/notification.controller.ts"
+        NotifCtrl_publish[publishNotificationController]
+    end
+
+    %% File: services/product.service.ts
+    subgraph "src/services/product.service.ts"
+        ProductSvc_getAll[getAllProducts]
+        ProductSvc_getById[getProductById]
+        ProductSvc_create[createProduct]
+        ProductSvc_update[updateProduct]
+        ProductSvc_fetchAllDB[fetchAllProductsFromDatabase]
+        ProductSvc_fetchSingleDB[fetchSingleProductFromDatabase]
+    end
+
+    %% File: subscribers/notification.subscriber.ts
+    subgraph "src/subscribers/notification.subscriber.ts"
+        NotifSub_publish[publishNotification]
+        NotifSub_start[startNotificationSubscriber]
+    end
+
+    %% File: middleware/rateLimit.middleware.ts
+    subgraph "src/middleware/rateLimit.middleware.ts"
+        RateLimit_product[productRateLimiter]
+    end
+
+    %% File: middleware/error.middleware.ts
+    subgraph "src/middleware/error.middleware.ts"
+        Error_middleware[errorMiddleware]
+    end
+
+    %% File: redis/client.ts
+    subgraph "src/redis/client.ts"
+        Redis_client[redisClient]
+        Redis_connect[connectRedis]
+        Redis_disconnect[disconnectRedis]
+    end
+
+    %% File: db/pool.ts
+    subgraph "src/db/pool.ts"
+        DB_pool[pool]
+        DB_test[testConnection]
+    end
+
+    %% File: db/migrate.ts
+    subgraph "src/db/migrate.ts"
+        Migrate_migrate[migrate]
+    end
+
+    %% File: db/seed.ts
+    subgraph "src/db/seed.ts"
+        Seed_seed[seed]
+    end
+
+    %% Relationships / Dependencies
+    Server_startServer -->|imports| App_app
+    Server_startServer -->|calls| DB_test
+    Server_startServer -->|calls| Redis_connect
+    Server_startServer -->|calls| Redis_disconnect
+
+    App_app -->|uses| Index_router
+    App_app -->|uses| Error_middleware
+
+    Index_router -->|imports| ProductRoutes_router
+    Index_router -->|imports| NotifRoutes_router
+
+    ProductRoutes_router -->|uses| RateLimit_product
+    ProductRoutes_router -->|routes to| ProductCtrl_getProducts
+    ProductRoutes_router -->|routes to| ProductCtrl_getProductById
+    ProductRoutes_router -->|routes to| ProductCtrl_createProduct
+    ProductRoutes_router -->|routes to| ProductCtrl_updateProduct
+
+    NotifRoutes_router -->|routes to| NotifCtrl_publish
+
+    ProductCtrl_getProducts -->|calls| ProductSvc_getAll
+    ProductCtrl_getProductById -->|calls| ProductSvc_getById
+    ProductCtrl_createProduct -->|calls| ProductSvc_create
+    ProductCtrl_updateProduct -->|calls| ProductSvc_update
+
+    NotifCtrl_publish -->|calls| NotifSub_publish
+
+    ProductSvc_getAll -->|calls| ProductSvc_fetchAllDB
+    ProductSvc_getAll -->|uses| Redis_client
+    
+    ProductSvc_getById -->|calls| ProductSvc_fetchSingleDB
+    ProductSvc_getById -->|uses| Redis_client
+    
+    ProductSvc_create -->|queries| DB_pool
+    ProductSvc_create -->|uses| Redis_client
+    
+    ProductSvc_update -->|calls| ProductSvc_fetchSingleDB
+    ProductSvc_update -->|queries| DB_pool
+    ProductSvc_update -->|uses| Redis_client
+
+    ProductSvc_fetchAllDB -->|queries| DB_pool
+    ProductSvc_fetchSingleDB -->|queries| DB_pool
+
+    NotifSub_publish -->|uses| Redis_client
+    NotifSub_start -->|uses| Redis_client
+
+    RateLimit_product -->|uses| Redis_client
+
+    Migrate_migrate -->|queries| DB_pool
+    Seed_seed -->|queries| DB_pool
